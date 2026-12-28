@@ -48,6 +48,39 @@ const DEBUG_RESOURCE_RELATIVE_PATH = resourceRelativePath('debug');
 const DEV_SERVER_DOMAINS = ['localhost', '127.0.0.1'];
 
 /**
+ * Backend hosts a developer switches `EXPO_PUBLIC_API_BASE_URL` between
+ * during day-to-day testing, kept permitted in the DEBUG resource even when
+ * they are not the host currently active in `.env`.
+ *
+ * WHY THIS EXISTS. Without it, the debug resource was rendered as exactly
+ * `[host, ...DEV_SERVER_DOMAINS]` - so switching the active host (e.g. from
+ * the local backend to a remote one over plain `http://`) changed the set of
+ * `<domain>` entries this plugin writes, which only happens at `expo
+ * prebuild` time. A plain `.env` edit plus a Metro restart was not enough:
+ * the previously-built APK's compiled-in resource still only allowed the OLD
+ * host, so the new one was silently blocked by
+ * `cleartextTrafficPermitted="false"` (the request fails with
+ * `CLEARTEXT communication to <host> not permitted`), and nothing short of a
+ * full native rebuild (`expo prebuild` + `expo run:android`) fixed it.
+ *
+ * Listing every host the team actually tests against here means the debug
+ * resource keeps working for ALL of them across ordinary `.env` + Metro
+ * restarts, and a native rebuild is only needed again when a genuinely NEW
+ * host (not yet in this list) is tried.
+ *
+ * Release builds are unaffected: this constant is only ever mixed into the
+ * DEBUG resource, never the MAIN/release one, which stays scoped to exactly
+ * the host the build is actually calling - see `MAIN_NOTE` below.
+ *
+ * `72.62.244.186` is the KVM4 production server (`srv1562291`), reached over
+ * plain HTTP on port 3001 until the `redpandadrama.online` domain is cut
+ * over to it and served behind TLS - once that happens this entry becomes
+ * unnecessary (an `https://` API host needs no cleartext exemption at all)
+ * but is harmless to leave in place.
+ */
+const KNOWN_TEST_BACKEND_HOSTS = ['72.62.244.186'];
+
+/**
  * Collapses a domain list to the unique hosts Android will accept, keeping
  * first-seen order so the generated resource stays deterministic.
  *
@@ -120,10 +153,13 @@ const MAIN_NOTE = `  Cleartext HTTP is permitted for this ONE host only, because
 
 const DEBUG_NOTE = `  DEBUG VARIANT ONLY (src/debug/res overrides src/main/res for the debug
   build). Same LAN backend host as the main config, PLUS the Metro dev
-  server on localhost - declaring a networkSecurityConfig makes Android
-  ignore the debug manifest's usesCleartextTraffic="true", which would
-  otherwise block the JS bundle download and hang the app on its splash.
-  The release config is unaffected and grants no localhost permission.`;
+  server on localhost, PLUS every other host the team tests against (see
+  KNOWN_TEST_BACKEND_HOSTS) so switching EXPO_PUBLIC_API_BASE_URL between
+  them needs only a Metro restart, not a native rebuild - declaring a
+  networkSecurityConfig makes Android ignore the debug manifest's
+  usesCleartextTraffic="true", which would otherwise block the JS bundle
+  download and hang the app on its splash. The release config is unaffected
+  and grants no permission beyond its own single host.`;
 
 /**
  * Reads the API host the build is actually pointed at, and decides whether
@@ -277,7 +313,10 @@ module.exports = function withLanCleartextDemo(config) {
       write(RESOURCE_RELATIVE_PATH, renderNetworkSecurityConfig([host], MAIN_NOTE));
       write(
         DEBUG_RESOURCE_RELATIVE_PATH,
-        renderNetworkSecurityConfig([host, ...DEV_SERVER_DOMAINS], DEBUG_NOTE)
+        renderNetworkSecurityConfig(
+          [host, ...DEV_SERVER_DOMAINS, ...KNOWN_TEST_BACKEND_HOSTS],
+          DEBUG_NOTE
+        )
       );
 
       return dangerousConfig;
@@ -303,5 +342,6 @@ module.exports.resolveCleartextHost = resolveCleartextHost;
 module.exports.MAIN_NOTE = MAIN_NOTE;
 module.exports.DEBUG_NOTE = DEBUG_NOTE;
 module.exports.DEV_SERVER_DOMAINS = DEV_SERVER_DOMAINS;
+module.exports.KNOWN_TEST_BACKEND_HOSTS = KNOWN_TEST_BACKEND_HOSTS;
 module.exports.RESOURCE_RELATIVE_PATH = RESOURCE_RELATIVE_PATH;
 module.exports.DEBUG_RESOURCE_RELATIVE_PATH = DEBUG_RESOURCE_RELATIVE_PATH;

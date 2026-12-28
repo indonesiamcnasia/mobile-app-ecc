@@ -4,6 +4,7 @@ const {
   MAIN_NOTE,
   DEBUG_NOTE,
   DEV_SERVER_DOMAINS,
+  KNOWN_TEST_BACKEND_HOSTS,
   RESOURCE_RELATIVE_PATH,
   DEBUG_RESOURCE_RELATIVE_PATH,
 } = require('../with-lan-cleartext-demo');
@@ -440,11 +441,11 @@ describe('withLanCleartextDemo (the plugin function itself)', () => {
       withLanCleartextDemo(baseConfig());
     });
 
-    test('the DEBUG resource names localhost once and 127.0.0.1 once', () => {
+    test('the DEBUG resource names localhost once, 127.0.0.1 once, plus the known test backends', () => {
       const { debug } = runAndroidResourceMod();
       const domains = [...debug.matchAll(/<domain[^>]*>([^<]+)<\/domain>/g)].map((m) => m[1]);
 
-      expect(domains).toEqual(['localhost', '127.0.0.1']);
+      expect(domains).toEqual(['localhost', '127.0.0.1', ...KNOWN_TEST_BACKEND_HOSTS]);
       expect(domains.filter((d) => d === 'localhost')).toHaveLength(1);
       expect(domains.filter((d) => d === '127.0.0.1')).toHaveLength(1);
       // The literal shape Android's parser rejected.
