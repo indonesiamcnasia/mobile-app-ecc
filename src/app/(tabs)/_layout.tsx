@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
-import { StyleSheet, Text, type ColorValue } from 'react-native';
+import { Platform, StyleSheet, Text, type ColorValue } from 'react-native';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { MaterialIcons } from '@expo/vector-icons';
 
 import { FontFamily, Palette } from '@/constants/theme';
 import type { TranslationKey } from '@/services/i18n/translations';
@@ -102,9 +103,16 @@ export default function TabsLayout() {
                 {t(titleKey)}
               </Text>
             ),
-            tabBarIcon: ({ color, size }) => (
-              <SymbolView name={icon} size={size} tintColor={color} />
-            ),
+            tabBarIcon: ({ color, size }) =>
+              // expo-symbols' bundled Material Symbols font is missing the
+              // glyph for "bookmark" (renders as an empty tofu box on
+              // Android/web), so this one tab falls back to the classic,
+              // reliably-glyphed Material Icons font instead.
+              name === 'saved' && Platform.OS !== 'ios' ? (
+                <MaterialIcons name="bookmark" size={size} color={color} />
+              ) : (
+                <SymbolView name={icon} size={size} tintColor={color} />
+              ),
           }}
         />
       ))}

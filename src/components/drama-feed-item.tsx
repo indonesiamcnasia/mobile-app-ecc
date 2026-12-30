@@ -3,6 +3,7 @@ import { useEvent } from 'expo';
 import { router } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { SymbolView } from 'expo-symbols';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import {
   useCallback,
@@ -3955,11 +3956,23 @@ export function DramaFeedItem({
               moment; the frame stays tappable either way. */}
           {isIndicatorVisible && !isWaitingToStartPlayback && !isPlaybackReconnecting ? (
             <View testID="feed-item-play-pause-indicator" style={styles.playPauseCircle}>
-              <SymbolView
-                name={{ ios: displayedIsPlaying ? 'pause.fill' : 'play.fill', android: displayedIsPlaying ? 'pause' : 'play_arrow', web: displayedIsPlaying ? 'pause' : 'play_arrow' }}
-                size={30}
-                tintColor="#fff"
-              />
+              {Platform.OS === 'ios' ? (
+                <SymbolView
+                  name={displayedIsPlaying ? 'pause.fill' : 'play.fill'}
+                  size={56}
+                  tintColor="#fff"
+                />
+              ) : (
+                // Ionicons' glyphs are drawn with soft, rounded corners by
+                // design (unlike the sharp-cornered Material icon this
+                // replaced), matching the bare, no-circle-backdrop look
+                // product asked for.
+                <Ionicons
+                  name={displayedIsPlaying ? 'pause' : 'play'}
+                  size={56}
+                  color="#fff"
+                />
+              )}
             </View>
           ) : null}
         </Pressable>
@@ -4125,12 +4138,16 @@ export function DramaFeedItem({
           <Pressable
             accessibilityLabel={isLiked ? t('feed.unlike') : t('feed.like')}
             accessibilityRole="button"
+            // The icon box below is shrunk to sit closer to the count text;
+            // hitSlop keeps the actual tap target as generous as the other
+            // rail buttons despite the smaller visual box.
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             onPress={() => {
               noteChromeInteraction();
               onToggleLike();
             }}
             style={({ pressed }) => [styles.actionItem, pressed && styles.buttonPressed]}>
-            <View style={styles.actionButton}>
+            <View style={styles.likeIconBox}>
               <SymbolView
                 name={{
                   ios: isLiked ? 'heart.fill' : 'heart',
@@ -4154,16 +4171,24 @@ export function DramaFeedItem({
               onToggleSave();
             }}
             style={({ pressed }) => [styles.actionButton, pressed && styles.buttonPressed]}>
-            <SymbolView
-              name={{
-                ios: isSaved ? 'bookmark.fill' : 'bookmark',
-                android: isSaved ? 'bookmark' : 'bookmark_border',
-                web: isSaved ? 'bookmark' : 'bookmark_border',
-              }}
-              size={24}
-              tintColor={isSaved ? Palette.primary : '#fff'}
-              style={styles.actionIconShadow}
-            />
+            {Platform.OS === 'ios' ? (
+              <SymbolView
+                name={isSaved ? 'bookmark.fill' : 'bookmark'}
+                size={24}
+                tintColor={isSaved ? Palette.primary : '#fff'}
+                style={styles.actionIconShadow}
+              />
+            ) : (
+              // expo-symbols' Material Symbols font is missing the "bookmark"
+              // glyph on Android/web (renders as an empty box), so this
+              // falls back to the classic Material Icons font instead.
+              <MaterialIcons
+                name={isSaved ? 'bookmark' : 'bookmark-border'}
+                size={24}
+                color={isSaved ? Palette.primary : '#fff'}
+                style={styles.actionIconShadow}
+              />
+            )}
           </Pressable>
           <Pressable
             accessibilityLabel={t('feed.share')}
@@ -4338,10 +4363,6 @@ const styles = StyleSheet.create({
   playPauseCircle: {
     width: 76,
     height: 76,
-    borderRadius: Radius.pill,
-    backgroundColor: 'rgba(13, 13, 15, 0.55)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -4515,7 +4536,16 @@ const styles = StyleSheet.create({
   // the other three.
   actionItem: {
     alignItems: 'center',
-    gap: 5,
+    gap: 2,
+  },
+  // Same width as actionButton (keeps the rail's icons aligned in one
+  // column) but close to the glyph's own height, so the like count sits
+  // right under the heart instead of under a padded 48px box.
+  likeIconBox: {
+    width: 48,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   // Mobile UI revision (2026-08-12, tightened per direct product feedback
   // the same day): FULLY transparent TikTok-style controls - no scrim, no

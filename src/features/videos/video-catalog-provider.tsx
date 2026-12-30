@@ -28,6 +28,14 @@ type VideoCatalogContextValue = {
    * Values are presigned URLs: pass them to `<Image>`, never to a log.
    */
   readonly seriesCoverUrlById: ReadonlyMap<string, string>;
+  /**
+   * Published episode count per series, keyed by `seriesId`, straight from
+   * the same `GET /series` aggregate the cover join above already reads
+   * (`CatalogSeries.episodeCount`). Joined here - not refetched - so a
+   * screen that needs "episode N of TOTAL" (e.g. Saved) never issues a
+   * second request for data already in hand.
+   */
+  readonly seriesEpisodeCountById: ReadonlyMap<string, number>;
   readonly isLoading: boolean;
   readonly error: Error | null;
   readonly refresh: () => void;
@@ -38,6 +46,9 @@ const VideoCatalogContext = createContext<VideoCatalogContextValue | null>(null)
 export function VideoCatalogProvider({ children }: PropsWithChildren) {
   const [videos, setVideos] = useState<readonly Video[]>([]);
   const [seriesCoverUrlById, setSeriesCoverUrlById] = useState<ReadonlyMap<string, string>>(
+    new Map()
+  );
+  const [seriesEpisodeCountById, setSeriesEpisodeCountById] = useState<ReadonlyMap<string, number>>(
     new Map()
   );
   const [isLoading, setIsLoading] = useState(true);
@@ -75,6 +86,7 @@ export function VideoCatalogProvider({ children }: PropsWithChildren) {
               .map((entry) => [entry.id, entry.coverUrl])
           )
         );
+        setSeriesEpisodeCountById(new Map(series.map((entry) => [entry.id, entry.episodeCount])));
       })
       .catch(() => {
         // Artwork is optional. A failure here leaves the branded fallback in
@@ -115,8 +127,8 @@ export function VideoCatalogProvider({ children }: PropsWithChildren) {
   }, [fetchVideos]);
 
   const contextValue = useMemo<VideoCatalogContextValue>(
-    () => ({ videos, seriesCoverUrlById, isLoading, error, refresh }),
-    [videos, seriesCoverUrlById, isLoading, error, refresh]
+    () => ({ videos, seriesCoverUrlById, seriesEpisodeCountById, isLoading, error, refresh }),
+    [videos, seriesCoverUrlById, seriesEpisodeCountById, isLoading, error, refresh]
   );
 
   return (

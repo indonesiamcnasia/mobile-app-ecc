@@ -15,13 +15,15 @@ import { getItem, removeItem, setItem, STORAGE_KEYS } from '@/services/storage/l
 import { useAuth } from '@/stores/auth';
 import type { UserSeriesProgress } from '@/types/progress';
 
-type SeriesProgress = {
+export type SeriesProgress = {
   readonly lastWatchedVideoId: string;
   readonly lastWatchedEpisodeNumber: number;
   readonly positionSeconds: number;
   readonly durationSeconds?: number;
   readonly updatedAt: string;
 };
+
+export type SeriesProgressEntry = SeriesProgress & { readonly seriesId: string };
 
 type PersistedSeriesProgress = {
   readonly progressBySeriesId: Record<string, SeriesProgress>;
@@ -118,6 +120,14 @@ const RETRY_BACKOFF_CAP_MS = 15000;
 type SeriesProgressContextValue = {
   readonly isHydrated: boolean;
   readonly getProgress: (seriesId: string) => SeriesProgress | undefined;
+  /**
+   * Every series with progress, most recently watched first. Backs the
+   * "continue watching" / riwayat tontonan section of the Saved (Daftarku)
+   * screen - there is no separate history log, just this same per-series
+   * resume point (see `WatchProgress` on the backend), listed instead of
+   * looked up by one id.
+   */
+  readonly listProgress: () => readonly SeriesProgressEntry[];
   readonly recordProgress: (
     seriesId: string,
     videoId: string,
@@ -674,6 +684,15 @@ export function SeriesProgressProvider({ children }: PropsWithChildren) {
     [progressBySeriesId]
   );
 
+  const listProgress = useCallback(
+    () =>
+      Object.entries(progressRef.current)
+        .map(([seriesId, progress]) => ({ seriesId, ...progress }))
+        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [progressBySeriesId]
+  );
+
   const enqueueCommand = useCallback(
     (command: ProgressSyncCommand) => {
       queueRef.current = [...queueRef.current, command];
@@ -740,8 +759,8 @@ export function SeriesProgressProvider({ children }: PropsWithChildren) {
   );
 
   const contextValue = useMemo(
-    () => ({ isHydrated, getProgress, recordProgress, hasSyncFailures }),
-    [isHydrated, getProgress, recordProgress, hasSyncFailures]
+    () => ({ isHydrated, getProgress, listProgress, recordProgress, hasSyncFailures }),
+    [isHydrated, getProgress, listProgress, recordProgress, hasSyncFailures]
   );
 
   return (
