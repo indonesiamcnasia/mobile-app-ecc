@@ -124,6 +124,10 @@ export async function signInWithGoogle(): Promise<GoogleSignInResult> {
 
     return { status: 'success', idToken };
   } catch (error) {
+    if (__DEV__) {
+      console.error('[GoogleSignIn] native sign-in threw:', error);
+    }
+
     return {
       status: 'failed',
       reason: error instanceof Error ? error.message : 'Google sign-in failed.',
