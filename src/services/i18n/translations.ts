@@ -102,12 +102,15 @@ const id = {
   'discover.badgeHot': 'Hot',
   'discover.badgePremium': 'Premium',
 
-  'saved.title': 'Saved',
+  'saved.title': 'Daftarku',
   'saved.empty': 'Belum ada video tersimpan',
   'saved.videoCount': '{count} video',
   'saved.emptyBlurb': 'Simpan drama favoritmu dari Home agar mudah ditonton lagi.',
   'saved.browseHome': 'Jelajahi Home',
   'saved.unsave': 'Unsave',
+  'saved.episodeProgress': 'Ep. {current}/{total}',
+  'saved.savedSectionTitle': 'Tersimpan',
+  'saved.noneSaved': 'Belum ada video disimpan.',
 
   // Rewards is a routed, LIVE surface backed by the `/rewards/*` API. The
   // server owns every number; this catalog owns every word, because the app
@@ -639,12 +642,15 @@ const en: Copy = {
   'discover.badgePremium': 'Premium',
   'discover.noResults': 'No results',
 
-  'saved.title': 'Saved',
+  'saved.title': 'My List',
   'saved.empty': 'Nothing saved yet',
   'saved.videoCount': '{count} videos',
   'saved.emptyBlurb': 'Save dramas you like from Home so they are easy to find again.',
   'saved.browseHome': 'Browse Home',
   'saved.unsave': 'Unsave',
+  'saved.episodeProgress': 'Ep. {current}/{total}',
+  'saved.savedSectionTitle': 'Saved',
+  'saved.noneSaved': 'Nothing saved yet.',
 
   'rewards.title': 'Rewards',
   'rewards.previewBadge': 'PREVIEW',
@@ -1112,12 +1118,15 @@ const zh: Copy = {
   'discover.badgePremium': '会员',
   'discover.noResults': '没有结果',
 
-  'saved.title': '收藏',
+  'saved.title': '我的片单',
   'saved.empty': '还没有收藏的视频',
   'saved.videoCount': '{count} 个视频',
   'saved.emptyBlurb': '在首页收藏喜欢的短剧，方便随时再看。',
   'saved.browseHome': '去首页看看',
   'saved.unsave': '取消收藏',
+  'saved.episodeProgress': '第 {current}/{total} 集',
+  'saved.savedSectionTitle': '收藏',
+  'saved.noneSaved': '还没有收藏的视频。',
 
   'rewards.title': '奖励',
   'rewards.previewBadge': '预览',
